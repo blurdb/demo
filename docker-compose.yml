@@ -1,0 +1,45 @@
+services:
+  # Service: Proxy
+  proxy:
+    image: blurdb/blurdb-proxy:v2.0
+    container_name: blurdb-proxy
+    restart: always
+    ports:
+      - "33060:33060"
+    volumes:
+      - ../configs:/app/configs
+    depends_on:
+      db:
+        condition: service_healthy
+  # Service: Web
+  web:
+    image: blurdb/blurdb-admin:v2.0
+    container_name: blurdb-admin
+    restart: always
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Service: Database MariaDB
+  db:
+    build:
+      context: ./mariadb_custom
+    container_name: blurdb-mariadb
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: "root_super_secret"
+      MARIADB_DATABASE: "blurdb"
+      MARIADB_USER: "blurdb"
+      MARIADB_PASSWORD: "p@zzword123!!"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost", "-u", "root", "-p$${MARIADB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
